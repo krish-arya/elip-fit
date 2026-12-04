@@ -1,0 +1,8 @@
+{
+  "title": "Backend Engineer Intern",
+  "company": "Acme Fintech",
+  "location": "Hyderabad",
+  "experience": "0-1 years",
+  "job_type": "Internship",
+  "description": "Acme Fintech builds payment infrastructure for small businesses in India.\nThis role is based in Hyderabad, on-site.\nWhat you'll do:\n- Build backend services in Python with FastAPI.\n- Design PostgreSQL schemas and write efficient SQL.\n- Ship REST APIs used by our mobile and web apps.\nRequirements:\n- Open to 2026 and 2027 graduates.\n- 7.5 CGPA and above, no active backlogs.\n- Comfortable with Git and code reviews.\nGood to have:\n- Kafka or RabbitMQ.\n- Docker and basic AWS."
+}

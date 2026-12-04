@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fit Explainer</title>
+<style>
+  :root { --ink:#16181d; --quiet:#5d6370; --line:#e4e6ea; --bg:#f7f7f8; --card:#fff;
+          --strong:#1f7a46; --good:#2d5fb8; --stretch:#a1600a; --no:#b42318; --accent:#4b45d6; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:28px 32px 8px; max-width:1180px; margin:auto; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  header p { margin:0; color:var(--quiet); }
+  main { display:grid; grid-template-columns:1fr 1fr; gap:20px; padding:16px 32px 40px; max-width:1180px; margin:auto; }
+  @media (max-width:900px){ main{ grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; }
+  label { display:block; font-size:13px; font-weight:600; margin:12px 0 4px; }
+  input, textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:9px 10px; font:inherit; background:#fff; }
+  textarea { resize:vertical; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .actions { display:flex; gap:10px; margin-top:16px; }
+  button { border:0; border-radius:8px; padding:10px 16px; font:600 14px system-ui; cursor:pointer; }
+  .primary { background:var(--ink); color:#fff; } .secondary { background:#eceef1; color:var(--ink); }
+  button:disabled { opacity:.5; cursor:wait; }
+  .empty { color:var(--quiet); text-align:center; padding:60px 20px; }
+  .verdict { display:flex; align-items:center; gap:14px; }
+  .badge { padding:4px 12px; border-radius:999px; font-weight:700; font-size:14px; text-transform:capitalize; color:#fff; }
+  .strong{background:var(--strong)} .good{background:var(--good)} .stretch{background:var(--stretch)} .not_eligible{background:var(--no)}
+  .score { font-size:28px; font-weight:700; }
+  .bar { height:6px; background:#eceef1; border-radius:6px; margin:10px 0 4px; overflow:hidden; }
+  .bar span { display:block; height:100%; background:var(--accent); }
+  h3 { font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--quiet); margin:20px 0 8px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { border:1px solid var(--line); border-radius:999px; padding:2px 10px; font-size:13px; }
+  .chip.have { border-color:#b9dfc8; background:#eef8f2; }
+  .chip.req { border-color:#f1c6c1; background:#fdf1ef; }
+  .reason { border-left:3px solid var(--accent); padding:4px 0 4px 12px; margin:10px 0; }
+  .reason blockquote { margin:6px 0 0; color:var(--quiet); font-size:14px; }
+  .ok { color:var(--strong); font-size:12px; font-weight:600; }
+  ul { margin:0; padding-left:18px; }
+  .rules { font-size:14px; color:var(--quiet); }
+  .usage { margin-top:20px; font-size:12px; color:var(--quiet); border-top:1px solid var(--line); padding-top:10px; }
+  .error { color:var(--no); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Fit Explainer</h1>
+  <p>How well a resume fits a job. Code does the matching and scoring; the model only writes the reasons, and every reason quotes the posting.</p>
+</header>
+<main>
+  <section class="card">
+    <div class="row">
+      <div><label for="title">Job title</label><input id="title"></div>
+      <div><label for="company">Company</label><input id="company"></div>
+    </div>
+    <div class="row">
+      <div><label for="location">Location</label><input id="location"></div>
+      <div><label for="experience">Experience asked</label><input id="experience" placeholder="e.g. 0-2 years"></div>
+    </div>
+    <label for="description">Job description (paste the full posting)</label>
+    <textarea id="description" rows="10"></textarea>
+    <label for="resume">Resume (plain text)</label>
+    <textarea id="resume" rows="10"></textarea>
+    <div class="row">
+      <div><label for="grad">Graduation year (optional)</label><input id="grad" type="number"></div>
+      <div><label for="cgpa">CGPA (optional)</label><input id="cgpa" type="number" step="0.01"></div>
+    </div>
+    <div class="actions">
+      <button class="primary" id="go">Explain fit</button>
+      <button class="secondary" id="sample">Load sample</button>
+    </div>
+  </section>
+  <section class="card" id="out"><div class="empty">Paste a job and a resume, or load the sample.</div></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+$("sample").onclick = async () => {
+  const s = await (await fetch("/sample")).json();
+  for (const k of ["title","company","location","experience","description"]) $(k).value = s.job[k] || "";
+  $("resume").value = s.resume;
+};
+
+$("go").onclick = async () => {
+  const body = {
+    resume: $("resume").value,
+    job: { title: $("title").value, company: $("company").value, location: $("location").value,
+           experience: $("experience").value, description: $("description").value },
+    candidate: { graduation_year: $("grad").value ? +$("grad").value : null, cgpa: $("cgpa").value ? +$("cgpa").value : null }
+  };
+  $("go").disabled = true; $("out").innerHTML = '<div class="empty">Working…</div>';
+  try {
+    const r = await fetch("/fit", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(JSON.stringify(d.detail || d));
+    render(d);
+  } catch (e) { $("out").innerHTML = `<p class="error">${esc(e.message)}</p>`; }
+  $("go").disabled = false;
+};
+
+function render(d) {
+  const e = d.eligibility, u = d.usage, rules = [];
+  if (e.batch_years.length) rules.push(`Batch ${e.batch_years.join(", ")}: ${e.batch_ok === null ? "add your graduation year to check" : e.batch_ok ? "you qualify" : "you don't qualify"}`);
+  if (e.cgpa_cutoff !== null) rules.push(`CGPA ${e.cgpa_cutoff}+: ${e.cgpa_ok === null ? "add your CGPA to check" : e.cgpa_ok ? "you qualify" : "below the cutoff"}`);
+  if (e.no_backlogs_required) rules.push("No backlogs allowed");
+  if (e.experience_range) rules.push(`Experience ${e.experience_range[0]}–${e.experience_range[1] >= 99 ? "+" : e.experience_range[1]} years: ${e.experience_ok ? "fits" : "short"}`);
+  $("out").innerHTML = `
+    <div class="verdict"><span class="badge ${d.verdict}">${d.verdict.replace("_"," ")}</span><span class="score">${d.score}</span><span style="color:var(--quiet)">/ 100</span></div>
+    <div class="bar"><span style="width:${d.score}%"></span></div>
+    <h3>Why</h3>
+    ${d.reasons.map(r => `<div class="reason">${esc(r.claim)}<blockquote>“${esc(r.evidence)}” <span class="ok">✓ found in posting</span></blockquote></div>`).join("") || '<p class="rules">No reasons.</p>'}
+    <h3>Skills you match</h3><div class="chips">${d.matched_skills.map(s => `<span class="chip have">${esc(s)}</span>`).join("") || "None found"}</div>
+    <h3>Missing</h3><div class="chips">${d.missing_skills.map(m => `<span class="chip ${m.importance === "required" ? "req" : ""}">${esc(m.skill)}${m.importance === "required" ? "" : " (nice to have)"}</span>`).join("") || "Nothing"}</div>
+    ${rules.length ? `<h3>Eligibility</h3><ul class="rules">${rules.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+    ${d.resume_suggestions.length ? `<h3>Resume edits for this job</h3><ul>${d.resume_suggestions.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}
+    <div class="usage">${u.cache_hit ? "Cached result: $0" : u.model_calls ? `${u.models.join(" → ")} · ${u.model_calls} call${u.model_calls > 1 ? "s" : ""} · ${u.tokens_in} in / ${u.tokens_out} out tokens · $${u.cost_usd.toFixed(5)}` : "Code only: no model call, $0"}${u.quote_failures ? ` · ${u.quote_failures} unverified reason${u.quote_failures > 1 ? "s" : ""} rejected` : ""}</div>`;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+# Real job postings and your own resume stay off GitHub
+data/private/
+results/batch_input.jsonl
+results/batch_id.txt

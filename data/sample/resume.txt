@@ -1,0 +1,20 @@
+Asha Verma
+Pune, India
+B.Tech, Computer Science, Example Institute of Technology, 2023 - 2027
+
+EXPERIENCE
+Backend Intern - Example Payments (Internship), Jan 2026 - Jun 2026
+- Built FastAPI services for invoice processing, used by 3 internal teams.
+- Wrote PostgreSQL migrations and tuned slow queries.
+
+Software Intern - Example Labs (Internship), May 2025 - Jul 2025
+- Built a React dashboard and REST APIs for an internal analytics tool.
+
+PROJECTS
+Ledgerly - Expense tracker with a Next.js frontend and Python backend, deployed with Docker.
+
+SKILLS
+Python, FastAPI, PostgreSQL, SQL, React, Next.js, Docker, Git
+
+LEADERSHIP
+President, Coding Club (Aug 2024 - Present)
