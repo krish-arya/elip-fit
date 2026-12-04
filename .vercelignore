@@ -1,0 +1,10 @@
+# Never upload the key, the virtualenv or private data to Vercel
+.env
+.venv/
+data/private/
+results/
+tests/
+scripts/
+docs/
+__pycache__/
+.pytest_cache/

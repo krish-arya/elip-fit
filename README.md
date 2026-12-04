@@ -4,6 +4,8 @@ An API and MCP tool that tells a candidate how well they fit a job. Every reason
 
 Built in one afternoon after using [Elip](https://tryelip.ai) end to end, as a drop-in piece for its job panel.
 
+**Live demo:** https://elip-fit.vercel.app · API docs: https://elip-fit.vercel.app/docs
+
 ## What I found in Elip
 
 | | Problem | Screenshot |
@@ -91,6 +93,8 @@ uvicorn app.main:app --reload     # demo page: http://localhost:8000, API docs: 
 pytest                            # 24 tests, no API key needed
 python scripts/eval.py            # your jobs: data/private/jobs/*.json + data/private/resume.txt
 ```
+
+To deploy on Vercel: `vercel link`, add `OPENAI_API_KEY` with `vercel env add`, then `vercel deploy --prod`. `index.py` is the entry point. The cache is per instance there, so a repeat request after a cold start calls the model again.
 
 Without `OPENAI_API_KEY` the API still answers, with reasons written by code from the posting's own lines.
 
